@@ -1,9 +1,9 @@
 [
   {
     "Author": "SHIGYL",
-    "Name": "Briosis",
+    "Name": "bbbriosis",
     "InternalName": "Briosis",
-    "AssemblyVersion": "0.1.0.601",
+    "AssemblyVersion": "0.1.0.602",
     "Description": "A community GPose posing toolkit based on Brio, with expanded facial-expression controls, facial presets, and advanced tongue posing tools adapted from and inspired by Ktisis.",
     "ApplicableVersion": "any",
     "Tags": [
@@ -22,8 +22,8 @@
     "Changelog": "Fixed manual Tongue A/B/C positioning being overridden while Tongue Out was active. Added Reset Tongue Bones to clear manual tongue bone edits.",
     "AcceptsFeedback": true,
     "RepoUrl": "https://github.com/twelvehouse/bbbriosis",
-    "DownloadLinkInstall": "https://github.com/twelvehouse/bbbriosis/releases/download/v0.1.0.601/Briosis.zip",
-    "DownloadLinkUpdate": "https://github.com/twelvehouse/bbbriosis/releases/download/v0.1.0.601/Briosis.zip",
-    "LastUpdate": 1797264635
+    "DownloadLinkInstall": "https://github.com/twelvehouse/bbbriosis/releases/download/v0.1.0.602/Briosis.zip",
+    "DownloadLinkUpdate": "https://github.com/twelvehouse/bbbriosis/releases/download/v0.1.0.602/Briosis.zip",
+    "LastUpdate": 1797265048
   }
 ]
