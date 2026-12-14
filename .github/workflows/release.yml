@@ -77,13 +77,30 @@ jobs:
           if ($packages.Count -ne 1) { throw "Expected one Dalamud package, found $($packages.Count)." }
           Copy-Item -LiteralPath $packages[0].FullName -Destination Briosis.zip
 
+          # The plugin keeps upstream's internal name; only the name shown in Dalamud changes.
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $archive = [System.IO.Compression.ZipFile]::Open((Resolve-Path Briosis.zip), 'Update')
+          try {
+            $entry = $archive.GetEntry('Briosis.json')
+            $reader = New-Object System.IO.StreamReader($entry.Open())
+            $manifest = $reader.ReadToEnd() | ConvertFrom-Json
+            $reader.Dispose()
+            $manifest.Name = 'bbbriosis'
+            $entry.Delete()
+            $writer = New-Object System.IO.StreamWriter($archive.CreateEntry('Briosis.json').Open(), (New-Object System.Text.UTF8Encoding $false))
+            $writer.Write(($manifest | ConvertTo-Json -Depth 5))
+            $writer.Dispose()
+          } finally {
+            $archive.Dispose()
+          }
+
       - name: Publish GitHub release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ver = '${{ steps.version.outputs.version }}'
-          gh release create "v$ver" Briosis.zip --target "$env:GITHUB_SHA" --title "Briosis v$ver" --generate-notes
+          gh release create "v$ver" Briosis.zip --target "$env:GITHUB_SHA" --title "bbbriosis v$ver" --generate-notes
 
       - name: Update repo.json
         shell: pwsh

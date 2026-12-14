@@ -19,7 +19,7 @@ Repository: https://github.com/twelvehouse/bbbriosis
 
 ## Install
 
-Add this URL under Dalamud Settings, Experimental, Custom Plugin Repositories, then install Briosis:
+Add this URL under Dalamud Settings, Experimental, Custom Plugin Repositories, then install bbbriosis:
 
 ```
 https://raw.githubusercontent.com/twelvehouse/bbbriosis/main/.github/repo.json
