@@ -1,4 +1,3 @@
-using Brio.Capabilities.Timeline;
 using Brio.Capabilities.WorldObjects;
 using Brio.Core;
 using Brio.Entities.Core;
@@ -69,7 +68,5 @@ public class WorldObjectEntity(IWorldObject worldObject, IServiceProvider provid
         AddTransformable<WorldObjectTransformCapability>();
 
         AddCapability(ActivatorUtilities.CreateInstance<DebugWorldObjectCapability>(_serviceProvider, this));
-
-        AddCapability(ActivatorUtilities.CreateInstance<WorldObjectTimelineCapability>(_serviceProvider, this));
     }
 }

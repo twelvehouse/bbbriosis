@@ -52,9 +52,9 @@ public unsafe class ActionTimelineService : IDisposable
         {
             if(entity.TryGetCapability<ActionTimelineCapability>(out var atc))
             {
-                if(atc.SpeedMultiplierOverride.HasValue)
+                if(atc.AppliedOverallSpeed is { } speed)
                 {
-                    a1->OverallSpeed = atc.SpeedMultiplierOverride.Value;
+                    a1->OverallSpeed = speed;
                     result |= true;
                 }
 

@@ -1,6 +1,7 @@
 ﻿using Brio.Config;
 using Brio.Entities;
 using Brio.Entities.Core;
+using Brio.Game.Clips;
 using Brio.Game.Core;
 using Brio.Game.GPose;
 using Brio.MCDF.Game.Services;
@@ -35,6 +36,7 @@ public class MainWindow : Window, IDisposable
     private readonly MCDFService _mCDFService;
     private readonly EntitySectionWindow _entitySectionWindow;
     private readonly ProjectSystem _projectSystem;
+    private readonly ClipTimelineService _clipTimelineService;
 
     private float MaxHeight => (1050 * ImGuiHelpers.GlobalScale);
 
@@ -50,7 +52,8 @@ public class MainWindow : Window, IDisposable
         AutoSaveService autoSaveService,
         MCDFService mCDFService,
         EntitySectionWindow entitySectionWindow,
-        ProjectSystem projectSystem
+        ProjectSystem projectSystem,
+        ClipTimelineService clipTimelineService
         )
         : base($" {Brio.Name} [{configService.Version}]###brio_main_window", ImGuiWindowFlags.AlwaysAutoResize)
     //: base($" {Brio.Name} [0.8.0.0]###brio_main_window", ImGuiWindowFlags.AlwaysAutoResize)
@@ -70,6 +73,7 @@ public class MainWindow : Window, IDisposable
         _mCDFService = mCDFService;
         _entitySectionWindow = entitySectionWindow;
         _projectSystem = projectSystem;
+        _clipTimelineService = clipTimelineService;
 
         RespectCloseHotkey = false;
         AllowBackgroundBlur = false;
@@ -81,8 +85,38 @@ public class MainWindow : Window, IDisposable
         };
     }
 
+    private const uint OwnLookBorder = 0x003C8AD8;
+    private bool _ownLookStyled;
+
+    public override void PreDraw()
+    {
+        var highlight = _clipTimelineService.OwnLookHighlight();
+        _ownLookStyled = highlight > 0;
+        if(!_ownLookStyled)
+            return;
+
+        ImGui.PushStyleColor(ImGuiCol.Border, OwnLookBorder | ((uint)(highlight * 255) << 24));
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowBorderSize, 3 * ImGuiHelpers.GlobalScale);
+    }
+
+    // Draw is skipped while collapsed.
+    public override void PostDraw() => PopOwnLookStyle();
+
+    private void PopOwnLookStyle()
+    {
+        if(!_ownLookStyled)
+            return;
+
+        ImGui.PopStyleVar();
+        ImGui.PopStyleColor();
+        _ownLookStyled = false;
+    }
+
     public override void Draw()
     {
+        // The border is drawn by Begin; pop before children inherit the colour.
+        PopOwnLookStyle();
+
         ImBrio.BlurWindow(ImGuiWindowFlags.None);
 
         bool hasScrollbar = ImGui.GetScrollMaxY() > 0;

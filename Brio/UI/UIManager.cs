@@ -206,6 +206,8 @@ public class UIManager : IDisposable
         _timelineWindow.IsOpen = !_timelineWindow.IsOpen;
     }
 
+    public void OpenTimelineWindow() => _timelineWindow.IsOpen = true;
+
     public void ToggleCatalogWindow()
     {
         _catalogWindow.IsOpen = !_catalogWindow.IsOpen;

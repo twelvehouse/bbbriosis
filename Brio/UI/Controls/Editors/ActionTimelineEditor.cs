@@ -61,7 +61,7 @@ public class ActionTimelineEditor(CutsceneManager cutsceneManager, GPoseService 
             {
                 _capability.SlotedBaseAnimation = _globalTimelineSelector.Selected.TimelineId;
                 if(_startAnimationOnSelect)
-                    ApplyBaseOverride(_capability, true);
+                    ApplyBaseOverride(_capability);
             }
             else
             {
@@ -188,10 +188,8 @@ public class ActionTimelineEditor(CutsceneManager cutsceneManager, GPoseService 
                         if(atCap is null)
                             return;
 
-                        if(atCap.HasSpeedMultiplierOverride)
-                        {
-                            atCap.ResetOverallSpeedOverride();
-                        }
+                        if(atCap.IsFrozen)
+                            atCap.ResumeChosenSpeed();
                     }
                 }
             }
@@ -207,7 +205,7 @@ public class ActionTimelineEditor(CutsceneManager cutsceneManager, GPoseService 
                         if(atCap is null)
                             return;
 
-                        ApplyBaseOverride(atCap, true);
+                        ApplyBaseOverride(atCap);
                     }
                 }
             }
@@ -237,7 +235,7 @@ public class ActionTimelineEditor(CutsceneManager cutsceneManager, GPoseService 
         ImGui.InputInt($"###base_animation", ref _capability.SlotedBaseAnimation, 0, 0);
         if(ImBrio.IsItemConfirmed())
         {
-            ApplyBaseOverride(_capability, true);
+            ApplyBaseOverride(_capability);
         }
 
         ImGui.SameLine();
@@ -257,10 +255,7 @@ public class ActionTimelineEditor(CutsceneManager cutsceneManager, GPoseService 
         ImGui.SameLine();
 
         if(ImBrio.FontIconButtonRight("base_reset", FontAwesomeIcon.StopCircle, 2, "Stop", _capability.HasBaseOverride))
-        {
-            _capability.ResetBaseOverride();
-            _capability.ResetOverallSpeedOverride();
-        }
+            _capability.Stop();
 
         ImGui.SameLine();
 
@@ -553,6 +548,18 @@ public class ActionTimelineEditor(CutsceneManager cutsceneManager, GPoseService 
         {
             _capability.SetOverallSpeedOverride(0f);
         }
+
+        ImGui.SameLine();
+
+        var buttonWidth = 25 * ImGuiHelpers.GlobalScale;
+        var step = buttonWidth + ImGui.GetStyle().ItemSpacing.X;
+        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - buttonWidth - (2 * step));
+
+        var syncSpeed = _capability.SyncSpeed;
+        if(ImGui.Checkbox("###speed_sync", ref syncSpeed))
+            _capability.SyncSpeed = syncSpeed;
+        if(ImGui.IsItemHovered())
+            ImGui.SetTooltip("Sync Speed with other checked actors");
     }
 
     private void DrawCutscene()
@@ -696,8 +703,10 @@ public class ActionTimelineEditor(CutsceneManager cutsceneManager, GPoseService 
         if(cap.SlotedBaseAnimation == 0 || cap.IsPaused)
             return;
 
-        if(resetSpeed || cap.SpeedMultiplier == 0)
+        if(resetSpeed)
             cap.ResetOverallSpeedOverride();
+        else
+            cap.ResumeChosenSpeed();
 
         cap.ApplyBaseOverride((ushort)cap.SlotedBaseAnimation, cap.DoBaseInterrupt);
     }

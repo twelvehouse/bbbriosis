@@ -621,7 +621,7 @@ public class PosingOverlayToolbarWindow : Window
                         if(shouldFreeze)
                             cap.SetOverallSpeedOverride(0f);
                         else
-                            cap.ResetOverallSpeedOverride();
+                            cap.ResumeChosenSpeed();
                     }
                     else if(TryGetSelectedVfx(entity, out var vfx))
                     {

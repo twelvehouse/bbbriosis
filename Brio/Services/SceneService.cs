@@ -1,4 +1,4 @@
-using Brio.Capabilities.Actor;
+﻿using Brio.Capabilities.Actor;
 using Brio.Capabilities.Posing;
 using Brio.Capabilities.World;
 using Brio.Config;
@@ -14,6 +14,7 @@ using Brio.Game.Actor.Appearance;
 using Brio.Game.Actor.Extensions;
 using Brio.Game.Camera;
 using Brio.Game.Core;
+using Brio.Game.Clips;
 using Brio.Game.Types;
 using Brio.Game.World;
 using Brio.Game.WorldObjects;
@@ -39,6 +40,7 @@ public enum SceneChunkType : int
     Lights = 5,
     WorldObjects = 6,
     Folders = 7,
+    Stage = 8,
 }
 
 public class BrioScene
@@ -50,9 +52,10 @@ public class BrioScene
     public List<LightDTO> Lights { get; set; } = [];
     public List<WorldObjectDTO> WorldObjects { get; set; } = [];
     public List<FolderDTO> Folders { get; set; } = [];
+    public string? StageJson { get; set; }
 }
 
-public class SceneService(EntityManager _entityManager, GlamourerService _glamourerService, PenumbraService _penumbraService, CustomizePlusService _customizePlusService, VirtualCameraManager _virtualCameraManager, IFramework _framework, LightingService _lightingService, WorldObjectService _worldObjectService, IObjectTable _objectTable, ActorRedrawService _redrawService)
+public class SceneService(EntityManager _entityManager, GlamourerService _glamourerService, PenumbraService _penumbraService, CustomizePlusService _customizePlusService, VirtualCameraManager _virtualCameraManager, IFramework _framework, LightingService _lightingService, WorldObjectService _worldObjectService, IObjectTable _objectTable, ActorRedrawService _redrawService, ClipTimelineService _clipTimeline)
 {
     private const int FormatVersion = 1;
     private static readonly byte[] Magic = "BRIOSCN"u8.ToArray();
@@ -70,6 +73,9 @@ public class SceneService(EntityManager _entityManager, GlamourerService _glamou
 
         if(scene.Environment is not null)
             writer.AddChunk(SceneChunkType.Environment, scene.Environment);
+
+        if(scene.StageJson is not null)
+            writer.AddChunk(SceneChunkType.Stage, scene.StageJson);
 
         return writer.Build();
     }
@@ -107,6 +113,9 @@ public class SceneService(EntityManager _entityManager, GlamourerService _glamou
 
         if(reader.TryGet<EnvironmentDTO>(SceneChunkType.Environment, out var environment))
             scene.Environment = environment;
+
+        if(reader.TryGet<string>(SceneChunkType.Stage, out var stageJson))
+            scene.StageJson = stageJson;
 
         return scene;
     }
@@ -312,6 +321,9 @@ public class SceneService(EntityManager _entityManager, GlamourerService _glamou
             }
         }
 
+        if(!_clipTimeline.Timeline.IsEmpty)
+            scene.StageJson = _clipTimeline.SaveJson();
+
         var environmentEntity = _entityManager.GetEntity<EnvironmentContainerEntity>("environment");
 
         if(environmentEntity is not null)
@@ -347,6 +359,7 @@ public class SceneService(EntityManager _entityManager, GlamourerService _glamou
     public unsafe void ImportScene(BrioScene scene, bool destroyAll = true, bool useRelativeLightPositions = true, bool useRelativeWorldObjectPositions = true, SceneImportOptions importOptions = SceneImportOptions.All)
     {
         IsLoading = true;
+        _clipTimeline.SceneLoading = true;
 
         Vector3? lightAnchor = useRelativeLightPositions ? _objectTable.LocalPlayer?.Position ?? Vector3.Zero : null;
         Vector3? worldObjectAnchor = useRelativeWorldObjectPositions ? _objectTable.LocalPlayer?.Position ?? Vector3.Zero : null;
@@ -460,6 +473,9 @@ public class SceneService(EntityManager _entityManager, GlamourerService _glamou
             }
         }
 
+        if(scene.StageJson is not null)
+            _clipTimeline.LoadJson(scene.StageJson);
+
         if(importOptions.HasFlag(SceneImportOptions.Environment) && scene.Environment is not null)
         {
             var environmentEntity = _entityManager.GetEntity<EnvironmentContainerEntity>("environment")!;
@@ -477,6 +493,7 @@ public class SceneService(EntityManager _entityManager, GlamourerService _glamou
         _framework.RunOnTick(() =>
         {
             IsLoading = false;
+            _clipTimeline.SceneLoading = false;
         }, delayTicks: 250);
 
         //
@@ -500,7 +517,7 @@ public class SceneService(EntityManager _entityManager, GlamourerService _glamou
         var appearanceCapability = actorEntity.GetCapability<ActorAppearanceCapability>();
         var actionTimeline = actorEntity.GetCapability<ActionTimelineCapability>();
 
-        actorEntity.FriendlyName = actorFile.Name;
+        actorEntity.FriendlyName = string.IsNullOrEmpty(actorFile.Name) ? actorFile.FriendlyName : actorFile.Name;
 
         actionTimeline.SetOverallSpeedOverride(0);
 

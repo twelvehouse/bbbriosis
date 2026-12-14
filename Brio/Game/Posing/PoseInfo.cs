@@ -28,6 +28,8 @@ public class PoseInfo
     public bool HasAnyStacks => _poses.Any(p => p.Value.HasStacks);
     public bool HasIKStacks => _poses.Any(x => x.Value.Stacks.Any(s => s.IKInfo.Enabled));
 
+    public IEnumerable<BonePoseInfo> AllPoses => _poses.Values;
+
     public Dictionary<string, int> StackCounts
     {
         get
@@ -83,7 +85,27 @@ public class BonePoseInfo(BonePoseInfoId id, PoseInfo parent)
 
     public BoneIKInfo DefaultIK { get; set; } = BoneIKInfo.CalculateDefault(id.BoneName);
 
+    public BoneFollowInfo? Follow { get; set; } = null;
+
     public List<BonePoseTransformInfo> Stacks => _stacks;
+
+    public int TransientStackCount { get; private set; } = 0;
+
+    public void AddTransientStack(BonePoseTransformInfo info)
+    {
+        _stacks.Add(info);
+        TransientStackCount++;
+    }
+
+    public void RemoveTransientStacks()
+    {
+        if(TransientStackCount <= 0)
+            return;
+
+        int removeCount = Math.Min(TransientStackCount, _stacks.Count);
+        _stacks.RemoveRange(_stacks.Count - removeCount, removeCount);
+        TransientStackCount = 0;
+    }
 
     public PoseMirrorMode MirrorMode { get; set; } = PoseMirrorMode.None;
 
@@ -152,12 +174,13 @@ public class BonePoseInfo(BonePoseInfoId id, PoseInfo parent)
     public void ClearStacks()
     {
         _stacks.Clear();
+        TransientStackCount = 0;
     }
 
     public void ClearComponents(TransformComponents components)
     {
         var keep = TransformComponents.All & ~components;
-        for(var index = _stacks.Count - 1; index >= 0; index--)
+        for(var index = _stacks.Count - TransientStackCount - 1; index >= 0; index--)
         {
             var stack = _stacks[index];
             var transform = stack.Transform;
@@ -177,7 +200,9 @@ public class BonePoseInfo(BonePoseInfoId id, PoseInfo parent)
             MirrorMode = MirrorMode
         };
 
-        clone._stacks.AddRange(_stacks);
+        int persistentCount = _stacks.Count - TransientStackCount;
+        for(int i = 0; i < persistentCount; i++)
+            clone._stacks.Add(_stacks[i]);
 
         return clone;
     }

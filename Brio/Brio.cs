@@ -23,7 +23,8 @@ using Brio.MCDF.Game.Services;
 using Brio.Resources;
 using Brio.Services;
 using Brio.Services.Models;
-using Brio.Services.Timeline;
+using Brio.Game.Stage;
+using Brio.Game.Clips;
 using Brio.UI;
 using Brio.UI.Controls.Editors;
 using Brio.UI.Modals;
@@ -254,13 +255,14 @@ public class Brio(IDalamudPluginInterface pluginInterface) : IAsyncDalamudPlugin
         serviceCollection.AddSingleton<FacialControlService>();
         serviceCollection.AddSingleton<PosingService>();
         serviceCollection.AddSingleton<IKService>();
+        serviceCollection.AddSingleton<AnchorService>();
         serviceCollection.AddSingleton<CameraService>();
         serviceCollection.AddSingleton<ObjectMonitorService>();
         serviceCollection.AddSingleton<PhysicsService>();
         serviceCollection.AddSingleton<GameInputService>();
         serviceCollection.AddSingleton<VirtualCameraManager>();
         serviceCollection.AddSingleton<CutsceneManager>();
-        serviceCollection.AddSingleton<TimelineService>();
+        serviceCollection.AddSingleton<ClipTimelineService>();
 
         // Library
         serviceCollection.AddSingleton<FileTypeInfoBase, AnamnesisCharaFileInfo>();

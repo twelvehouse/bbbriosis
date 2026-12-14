@@ -209,8 +209,8 @@ public class PosingGraphicalWindow : Window, IDisposable
         {
             if(ImBrio.ToggelButton("Freeze Character", new Vector2(130, 0), capability.SpeedMultiplier == 0, hoverText: capability.SpeedMultiplierOverride == 0 ? "Un-Freeze Character" : "Freeze Character") || InputManagerService.ActionKeysPressedLastFrame(InputAction.Posing_Freeze))
             {
-                if(capability.SpeedMultiplierOverride == 0)
-                    capability.ResetOverallSpeedOverride();
+                if(capability.IsFrozen)
+                    capability.ResumeChosenSpeed();
                 else
                     capability.SetOverallSpeedOverride(0f);
             }

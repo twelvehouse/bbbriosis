@@ -12,6 +12,7 @@ using FFXIVClientStructs.FFXIV.Client.Graphics.Scene;
 using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using static Brio.Game.Actor.ActionTimelineService;
 
 namespace Brio.Capabilities.Actor;
@@ -22,7 +23,46 @@ public class ActionTimelineCapability : ActorCharacterCapability
 
     public unsafe float SpeedMultiplier => SpeedMultiplierOverride ?? Character.Native()->Timeline.OverallSpeed;
     public bool HasSpeedMultiplierOverride => SpeedMultiplierOverride.HasValue;
-    public float? SpeedMultiplierOverride { get; private set; }
+    public float? SpeedMultiplierOverride
+    {
+        get;
+        private set
+        {
+            field = value;
+            UpdateBodyFreeze();
+        }
+    }
+    public float? ChosenSpeed { get; private set; }
+    public bool IsFrozen => SpeedMultiplierOverride == 0;
+
+    public float? AppliedOverallSpeed => IsFrozen ? 1 : SpeedMultiplierOverride;
+
+    private static readonly ActionTimelineSlots[] BodySlots =
+        Enum.GetValues<ActionTimelineSlots>().Where(s => s is not (ActionTimelineSlots.Facial or ActionTimelineSlots.Lips)).ToArray();
+    private bool _bodyFrozen;
+
+    private unsafe void UpdateBodyFreeze()
+    {
+        if(IsFrozen == _bodyFrozen)
+            return;
+
+        _bodyFrozen = IsFrozen;
+        if(Character.Native() == null)
+            return;
+
+        foreach(var slot in BodySlots)
+        {
+            if(_bodyFrozen)
+            {
+                SetSlotSpeedOverride(slot, 0);
+            }
+            else
+            {
+                ResetSlotSpeedOverride(slot);
+                Character.Native()->Timeline.TimelineSequencer.SetSlotSpeed((uint)slot, 1);
+            }
+        }
+    }
     public bool IsPaused { get; private set; } = false;
 
     public bool HasOverride => (SlotedBlendAnimation != 0 || SlotedBaseAnimation != 0) && (HasBaseOverride || HasSpeedMultiplierOverride || DoBaseInterrupt is false || LipsOverride > 0);
@@ -41,22 +81,115 @@ public class ActionTimelineCapability : ActorCharacterCapability
     private OriginalBaseAnimation? _originalBaseAnimation = null;
     private bool _slotsDirty = false;
 
+    private readonly EntityManager _entityManager;
+    private bool _syncSpeed;
+
     public ActionTimelineCapability(IFramework framework, ActorEntity parent, EntityManager entityManager, PhysicsService physicsService, ConfigurationService configService) : base(parent)
     {
         _framework = framework;
+        _entityManager = entityManager;
+        _framework.Update += OnFrameworkUpdate;
 
         Widget = new ActionTimelineWidget(this, entityManager, physicsService, configService);
     }
 
+    public bool SyncSpeed
+    {
+        get => _syncSpeed;
+        set
+        {
+            if(value == _syncSpeed)
+                return;
+
+            _syncSpeed = value;
+            if(value && SyncedPeers().FirstOrDefault() is { } peer)
+                MatchSpeed(peer);
+        }
+    }
+
+    public ushort HeldExpression { get; private set; }
+
+    public void HoldExpression(ushort expression)
+    {
+        HeldExpression = expression;
+        SlotedBlendAnimation = expression;
+        BlendTimeline(expression);
+    }
+
+    public void ReleaseExpression() => HeldExpression = 0;
+
+    private unsafe void OnFrameworkUpdate(IFramework framework)
+    {
+        if(HeldExpression == 0)
+            return;
+
+        var chara = Character.Native();
+        if(chara == null)
+            return;
+
+        if(chara->Timeline.TimelineSequencer.TimelineIds[(int)ActionTimelineSlots.Facial] != HeldExpression)
+            BlendTimeline(HeldExpression);
+    }
+
     public unsafe void SetOverallSpeedOverride(float speed)
     {
+        if(speed != 0)
+            ChosenSpeed = speed;
+
         SpeedMultiplierOverride = speed;
-        Character.Native()->Timeline.OverallSpeed = speed;
+        Character.Native()->Timeline.OverallSpeed = AppliedOverallSpeed ?? speed;
+        ShareSpeed();
     }
 
     public void ResetOverallSpeedOverride()
     {
         SpeedMultiplierOverride = null;
+        ChosenSpeed = null;
+        ShareSpeed();
+    }
+
+    public void ResumeChosenSpeed()
+    {
+        if(ChosenSpeed is { } speed)
+        {
+            SetOverallSpeedOverride(speed);
+            return;
+        }
+
+        SpeedMultiplierOverride = null;
+        ShareSpeed();
+    }
+
+    public unsafe void HoldPose()
+    {
+        SpeedMultiplierOverride = 0;
+        Character.Native()->Timeline.OverallSpeed = 1;
+    }
+
+    private void ShareSpeed()
+    {
+        foreach(var peer in SyncedPeers())
+            peer.MatchSpeed(this);
+    }
+
+    private IEnumerable<ActionTimelineCapability> SyncedPeers()
+    {
+        if(!_syncSpeed)
+            yield break;
+
+        foreach(var actor in _entityManager.TryGetAllActors())
+        {
+            if(actor.TryGetCapability<ActionTimelineCapability>(out var peer) && peer != this && peer._syncSpeed)
+                yield return peer;
+        }
+    }
+
+    private unsafe void MatchSpeed(ActionTimelineCapability source)
+    {
+        ChosenSpeed = source.ChosenSpeed;
+        SpeedMultiplierOverride = source.SpeedMultiplierOverride;
+        if(AppliedOverallSpeed is { } speed)
+            Character.Native()->Timeline.OverallSpeed = speed;
     }
 
     public unsafe ActionTimelineUnion GetSlotAction(ActionTimelineSlots slot)
@@ -100,7 +233,9 @@ public class ActionTimelineCapability : ActorCharacterCapability
 
         var chara = Character.Native();
 
-        chara->SetMode(CharacterModes.AnimLock, 0);
+        // Setting the mode again on every switch resets cloth and hair physics.
+        if(chara->Mode != CharacterModes.AnimLock)
+            chara->SetMode(CharacterModes.AnimLock, 0);
         chara->Timeline.BaseOverride = actionTimeline;
 
         if(interrupt)
@@ -203,7 +338,7 @@ public class ActionTimelineCapability : ActorCharacterCapability
         if(HasBaseOverride)
         {
             ResetBaseOverride();
-            ResetOverallSpeedOverride();
+            SpeedMultiplierOverride = null;
         }
     }
 
@@ -223,6 +358,8 @@ public class ActionTimelineCapability : ActorCharacterCapability
 
     public override void Dispose()
     {
+        _framework.Update -= OnFrameworkUpdate;
+        HeldExpression = 0;
         SpeedMultiplierOverride = null;
         _actionTimelineSlotSpeedOverrides.Clear();
         ResetBaseOverride();

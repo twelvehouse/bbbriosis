@@ -83,7 +83,7 @@ public class PosingTransformWindow : Window
 
     private static void DrawButtons(PosingCapability posing)
     {
-        float buttonWidth = (ImGui.GetContentRegionAvail().X - (ImGui.GetStyle().ItemSpacing.X * 3f)) / 4f;
+        float buttonWidth = (ImGui.GetContentRegionAvail().X - (ImGui.GetStyle().ItemSpacing.X * 5f)) / 6f;
 
         // same shit that is in posing window, really don't like this but it makes the little shits work
 
@@ -100,6 +100,12 @@ public class PosingTransformWindow : Window
                 posing.ClearSelection();
         }
         ImBrio.AttachToolTip("Clear Selection");
+
+        ImGui.SameLine();
+        PosingEditorCommon.DrawFollowSelect(posing, new Vector2(buttonWidth, 0));
+
+        ImGui.SameLine();
+        PosingEditorCommon.DrawAnchorsButton(posing, new Vector2(buttonWidth, 0));
 
         // Select Parent
         ImGui.SameLine();

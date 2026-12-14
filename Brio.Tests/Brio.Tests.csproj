@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\Brio\Game\Stage\RoleLook.cs" Link="Stage\RoleLook.cs" />
+    <Compile Include="..\Brio\Game\Stage\Tween.cs" Link="Stage\Tween.cs" />
+    <Compile Include="..\Brio\Game\Stage\PlaybackControl.cs" Link="Stage\PlaybackControl.cs" />
+    <Compile Include="..\Brio\Game\Clips\ClipModel.cs" Link="Clips\ClipModel.cs" />
+    <Compile Include="..\Brio\Game\Clips\ClipMath.cs" Link="Clips\ClipMath.cs" />
+    <Compile Include="..\Brio\Game\Clips\CameraKeys.cs" Link="Clips\CameraKeys.cs" />
+    <Compile Include="..\Brio\Game\Clips\PoseSnapshot.cs" Link="Clips\PoseSnapshot.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
+    <PackageReference Include="xunit.v3" Version="3.2.1" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+</Project>

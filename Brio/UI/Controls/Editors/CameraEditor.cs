@@ -426,6 +426,13 @@ public static class CameraEditor
                     {
                         camera.DelimitCamera = delimit;
                     }
+
+                    var lockTarget = camera.LockTarget;
+                    if(ImGui.Checkbox("Lock Target", ref lockTarget))
+                    {
+                        camera.LockTarget = lockTarget;
+                    }
+                    ImBrio.AttachToolTip("Keep the camera's target point where it is now,\nso animations that change the character's height do not move the camera");
                 }
             }
         }

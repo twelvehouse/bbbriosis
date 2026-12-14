@@ -1,4 +1,3 @@
-﻿using Brio.Capabilities.Timeline;
 using Brio.Capabilities.World;
 using Brio.Config;
 using Brio.Core;
@@ -114,7 +113,5 @@ public class LightEntity(IGameLight gameLight, IServiceProvider provider) : Tran
         AddCapability(ActivatorUtilities.CreateInstance<LightRenderingCapability>(_serviceProvider, this));
 
         AddCapability(ActivatorUtilities.CreateInstance<LightDebugCapability>(_serviceProvider, this));
-
-        AddCapability(LightTimelineCapability.CreateIfEligible(_serviceProvider, this));
     }
 }

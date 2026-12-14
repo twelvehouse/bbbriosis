@@ -70,18 +70,36 @@ public unsafe class CameraService : IDisposable
 
         if(_gPoseService.IsGPosing)
         {
-            if(_virtualCameraService.CurrentCamera is not null)
+            if(_virtualCameraService.CurrentCamera is { } virtualCamera)
             {
                 Vector3 currentPos = camera->Camera.CameraBase.SceneCamera.Object.Position;
-                var newPos = _virtualCameraService.CurrentCamera.PositionOffset + _virtualCameraService.CurrentCamera.TargetOffset + currentPos;
-                camera->Camera.CameraBase.SceneCamera.Object.Position = newPos;
-
                 Vector3 currentLookAt = camera->Camera.CameraBase.SceneCamera.LookAtVector;
+
+                if(!virtualCamera.LockTarget)
+                    virtualCamera.LockedTarget = null;
+                var lockShift = Vector3.Zero;
+                if(virtualCamera.LockTarget)
+                {
+                    var center = OrbitCenter(camera, currentPos, currentLookAt);
+                    lockShift = (virtualCamera.LockedTarget ??= center) - center;
+                }
+
+                var newPos = virtualCamera.PositionOffset + virtualCamera.TargetOffset + lockShift + currentPos;
+                camera->Camera.CameraBase.SceneCamera.Object.Position = newPos;
                 camera->Camera.CameraBase.SceneCamera.LookAtVector = currentLookAt + (newPos - currentPos);
             }
         }
 
         return result;
+    }
+
+    private static Vector3 OrbitCenter(BrioCamera* camera, Vector3 position, Vector3 lookAt)
+    {
+        var withPan = camera->CalculateDirectionAsQuaternion();
+        var noPan = *camera;
+        noPan.Pan = Vector2.Zero;
+        var undo = noPan.CalculateDirectionAsQuaternion() * Quaternion.Inverse(withPan);
+        return position + Vector3.Transform(lookAt - position, undo);
     }
 
     private unsafe Matrix4x4* ProjectionDetour(IntPtr ptr, float fov, float aspect, float nearPlane, float farPlane, float a6, float a7)

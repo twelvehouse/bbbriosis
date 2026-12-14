@@ -97,6 +97,9 @@ public unsafe partial class VirtualCamera
 
     public bool DisableCollision = false;
 
+    [IgnoreMember] public bool LockTarget { get; set; }
+    [IgnoreMember] public Vector3? LockedTarget { get; set; }
+
     private Vector2? _originalZoomLimits { get; set; } = null;
     bool delimitCameraHasOverride = false;
     [IgnoreMember]

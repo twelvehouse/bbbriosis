@@ -90,8 +90,8 @@ public class PosingWidget(PosingCapability capability) : Widget<PosingCapability
 
         if(ImBrio.ToggelFontIconButton("freezeActor", FontAwesomeIcon.Snowflake, new Vector2(0), timelineCapability.SpeedMultiplier == 0, tooltip: timelineCapability.SpeedMultiplierOverride == 0 ? "Un-Freeze Character" : "Freeze Character") || InputManagerService.ActionKeysPressedLastFrame(InputAction.Posing_Freeze))
         {
-            if(timelineCapability.SpeedMultiplierOverride == 0)
-                timelineCapability.ResetOverallSpeedOverride();
+            if(timelineCapability.IsFrozen)
+                timelineCapability.ResumeChosenSpeed();
             else
                 timelineCapability.SetOverallSpeedOverride(0f);
         }

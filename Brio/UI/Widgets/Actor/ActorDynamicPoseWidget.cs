@@ -34,6 +34,7 @@ public class ActorDynamicPoseWidget(ActorDynamicPoseCapability capability) : Wid
     public override void DrawBody()
     {
         _expressionSelector.DrawAsWindow();
+        SyncFromData();
 
         HandleExpressionSelectorChanges();
 
@@ -55,17 +56,14 @@ public class ActorDynamicPoseWidget(ActorDynamicPoseCapability capability) : Wid
         ImGui.SameLine();
 
         bool hasExpression = Capability.Actor.TryGetCapability<ActionTimelineCapability>(out var actionTimeline)
-            && actionTimeline.HasSlotSpeedOverride(ActionTimelineSlots.Facial);
+            && actionTimeline.HeldExpression != 0;
 
         if(ImBrio.FontIconButtonRight("reset_expression", FontAwesomeIcon.Undo, 1, "Reset Expression", hasExpression))
         {
             if(actionTimeline is not null)
             {
-                actionTimeline.ResetSlotSpeedOverride(ActionTimelineSlots.Facial);
-                actionTimeline.SlotedBlendAnimation = 604; // this is the emote for "Straight face"
-                actionTimeline.BlendTimeline((ushort)actionTimeline.SlotedBlendAnimation);
-
-                actionTimeline.ResetSlotSpeedOverride(ActionTimelineSlots.Facial);
+                actionTimeline.ReleaseExpression();
+                actionTimeline.BlendTimeline(604); // this is the emote for "Straight face"
                 actionTimeline.SlotedBlendAnimation = 0;
                 actionTimeline.BlendTimeline(3);
             }
@@ -155,22 +153,34 @@ public class ActorDynamicPoseWidget(ActorDynamicPoseCapability capability) : Wid
 
         if(_expressionSelector.SoftSelectionChanged && _expressionSelector.SoftSelected != null)
         {
-            actionTimeline.SlotedBlendAnimation = _expressionSelector.SoftSelected.TimelineId;
-
-            if(actionTimeline.HasSlotSpeedOverride(ActionTimelineSlots.Facial))
-            {
+            if(actionTimeline.HeldExpression != 0)
+                actionTimeline.HoldExpression(_expressionSelector.SoftSelected.TimelineId);
+            else
                 actionTimeline.SlotedBlendAnimation = _expressionSelector.SoftSelected.TimelineId;
-                actionTimeline.BlendTimeline((ushort)actionTimeline.SlotedBlendAnimation);
-                actionTimeline.SetSlotSpeedOverride(ActionTimelineSlots.Facial, 0.0f);
-            }
         }
 
         if(_expressionSelector.SelectionChanged && _expressionSelector.Selected != null)
+            actionTimeline.HoldExpression(_expressionSelector.Selected.TimelineId);
+    }
+
+    private void SyncFromData()
+    {
+        if(!Capability.IsEnabled || Capability.GetData() is not { } data)
+            return;
+
+        selected = data.TargetMode switch
         {
-            actionTimeline.SlotedBlendAnimation = _expressionSelector.Selected.TimelineId;
-            actionTimeline.BlendTimeline((ushort)actionTimeline.SlotedBlendAnimation);
-            actionTimeline.SetSlotSpeedOverride(ActionTimelineSlots.Facial, 0.0f);
-        }
+            LookAtTargetMode.Camera => 0,
+            LookAtTargetMode.Position => 1,
+            LookAtTargetMode.Target => 2,
+            _ => -1,
+        };
+        eyes = data.TargetType.HasFlag(LookAtTargetType.Eyes);
+        body = data.TargetType.HasFlag(LookAtTargetType.Body);
+        head = data.TargetType.HasFlag(LookAtTargetType.Head);
+        eyesLock = data.EyesTargetLock;
+        bodyLock = data.BodyTargetLock;
+        headLock = data.HeadTargetLock;
     }
 
     public void Reset()

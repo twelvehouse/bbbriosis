@@ -1,5 +1,4 @@
 ﻿using Brio.Capabilities.Camera;
-using Brio.Capabilities.Timeline;
 using Brio.Config;
 using Brio.Core;
 using Brio.Entities.Core;
@@ -78,7 +77,6 @@ public class CameraEntity(IServiceProvider provider, int cameraID, CameraType ca
     {
         AddCapability(ActivatorUtilities.CreateInstance<CameraLifetimeCapability>(_serviceProvider, this));
         AddCapability(ActivatorUtilities.CreateInstance<BrioCameraCapability>(_serviceProvider, this));
-        AddCapability(CameraTimelineCapability.CreateIfEligible(_serviceProvider, this));
     }
 
     public override void OnSelected()

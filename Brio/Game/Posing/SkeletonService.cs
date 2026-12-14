@@ -247,6 +247,7 @@ public unsafe class SkeletonService : IDisposable
                 && posingCapability.Entity.TryGetCapability<FacialControlCapability>(out facialCapability))
                 facialCapability.PrepareForPoseUpdate(skeleton);
 
+            posingCapability.BlendAnimationPose(skeleton);
             ApplyBrioTransforms(skeleton, posingCapability);
 
             // Finalize the engine/base pose and genuine PoseInfo layer first. The raw
